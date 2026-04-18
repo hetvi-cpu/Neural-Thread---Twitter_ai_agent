@@ -1,0 +1,419 @@
+{
+  "name": "Twitter AI Agent — Auto Content to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "\n\nTwitter Content Creation Agent"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1168,
+        224
+      ],
+      "typeVersion": 1,
+      "id": "260c5dc9-3a05-48da-be54-cf323a5aef6d",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Content Queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json['Date'] }}",
+            "Time": "={{ $json['Time'] }}",
+            "Topic": "={{ $json['Topic'] }}",
+            "Category": "={{ $json['Category'] }}",
+            "Viral Score": "={{ $json['Viral Score'] }}",
+            "Hook Tweet": "={{ $json['Hook Tweet'] }}",
+            "Full Thread": "={{ $json['Full Thread'] }}",
+            "Tweet Count": "={{ $json['Tweet Count'] }}",
+            "Hashtags": "={{ $json['Hashtags'] }}",
+            "Image URL": "={{ $json['Image URL'] }}",
+            "Status": "={{ $json['Status'] }}",
+            "Notes": "={{ $json['Notes'] }}",
+            "Posted At": "={{ $json['Posted At'] }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "f8b90590-b65f-456d-9fd7-9b1cf6e743c1",
+      "name": "📊 Add to Google Sheets1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        1936,
+        576
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/api/images/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ \"topic\": $('AI Pick Topic').item.json.topicTitle, \"style\": \"tech\" }) }}",
+        "options": {}
+      },
+      "id": "d337305b-842a-419c-be60-1a3d7b8aeac3",
+      "name": "Generate Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1264,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3001/api/webhook/status",
+        "options": {}
+      },
+      "id": "f9275675-9f1b-488a-a285-bc1927bfb420",
+      "name": "Check Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        160,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/api/trends/refresh",
+        "options": {}
+      },
+      "id": "14164f74-c52d-4db9-a2af-778bac9aa236",
+      "name": "Scrape Trends",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        384,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3001/api/trends",
+        "options": {}
+      },
+      "id": "dad1d2b5-3764-42a8-8f26-21ad0d7d128a",
+      "name": "Get Trends",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        592,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/api/generate/topic",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ \"trends\": $json.trends }) }}",
+        "options": {}
+      },
+      "id": "2f621c3c-1726-4982-9281-40513680ea76",
+      "name": "AI Pick Topic",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        816,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/api/generate/thread",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ \"topic\": { \"title\": $json.topicTitle, \"category\": $json.category, \"viralScore\": $json.estimatedEngagement || 0 } }) }}",
+        "options": {}
+      },
+      "id": "3b75e006-779a-4cb2-a017-dc15330922ba",
+      "name": "Generate Thread",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/api/generate/hashtags",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ \"topic\": $('AI Pick Topic').item.json.topicTitle, \"category\": $('AI Pick Topic').item.json.category }) }}",
+        "options": {}
+      },
+      "id": "b675ab73-172a-4de2-b172-dba7b6b3b123",
+      "name": "Generate Hashtags",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1264,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "numberInputs": 3,
+        "query": "SELECT * FROM input1 outer JOIN input2 ON input1.name = input2.id Join input3 on input2.id= input3.title"
+      },
+      "id": "e4f2b165-b9e5-47fa-ba60-7bc7e6e0c447",
+      "name": "Merge All",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1488,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const topic       = $('AI Pick Topic').item.json;\nconst thread      = $('Generate Thread').item.json;\nconst hashtagData = $('Generate Hashtags').item.json;\nconst imageData   = $('Generate Image').item.json;\n\nconst tweets = thread.tweets || [];\nconst threadText = tweets.map((t, i) => {\n  const text = typeof t === 'object' ? (t.content || t.text || '') : t;\n  return `${i+1}/ ${text}`;\n}).join('\\n\\n');\n\nconst hook = tweets[0] ? (typeof tweets[0] === 'object' ? tweets[0].content || tweets[0].text || '' : tweets[0]) : '';\n\nreturn [{\n  json: {\n    Date:          new Date().toLocaleDateString('en-US'),\n    Time:          new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),\n    Topic:         topic.topicTitle || 'N/A',\n    Category:      topic.category || 'tech',\n    Tweets: tweets  ,\n    'Viral Score': topic.estimatedEngagement || 0,\n    'Hook Tweet':  hook.substring(0, 280),\n    'Full Thread': threadText.substring(0, 5000),\n    'Tweet Count': tweets.length,\n    Hashtags:      hashtagData.recommended || '',\n    'Image URL':   imageData.primaryUrl || '',\n    Status:        '⏳ Review',\n    Notes:         '',\n    'Posted At':   ''\n  }\n}];"
+      },
+      "id": "d229336a-c073-4d89-9ca8-70b55821f829",
+      "name": "Format for Sheets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/api/webhook/save-content",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"topic\": $json['Topic'],\n  \"tweets\": $json['Tweets'],\n  \"tweetCount\": $json['Tweet Count'],\n  \"date\": $json['Date'],\n  \"time\": $json['Time'],\n  \"category\": $json['Category'],\n  \"viralScore\": $json['Viral Score'],\n  \"hookTweet\": $json['Hook Tweet'],\n  \"hashtags\": $json['Hashtags'],\n  \"imageUrl\": $json['Image URL'],\n  \"status\": $json['Status'],\n  \"notes\": $json['Notes'],\n  \"postedAt\": $json['Posted At']\n}) }}",
+        "options": {}
+      },
+      "id": "6898ed58-a9f1-489e-90cd-a7092db072d7",
+      "name": "Save to Dashboard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log('✅ Done! Content saved to Google Sheets + Dashboard');\nreturn [{ json: { success: true, completedAt: new Date().toISOString() } }];"
+      },
+      "id": "db191f45-bd20-4f1f-a57c-1cc1da1b50f1",
+      "name": "Done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2384,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "0f0a71d1-0569-4a92-917d-edec2e6862cf",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        576
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "📊 Add to Google Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Save to Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Check Backend": {
+      "main": [
+        [
+          {
+            "node": "Scrape Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Trends": {
+      "main": [
+        [
+          {
+            "node": "Get Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Trends": {
+      "main": [
+        [
+          {
+            "node": "AI Pick Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Pick Topic": {
+      "main": [
+        [
+          {
+            "node": "Generate Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Thread": {
+      "main": [
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generate Hashtags",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Generate Hashtags": {
+      "main": [
+        [
+          {
+            "node": "Merge All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge All": {
+      "main": [
+        [
+          {
+            "node": "Format for Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format for Sheets": {
+      "main": [
+        [
+          {
+            "node": "📊 Add to Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Dashboard": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Check Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2c4c31f7-0dc8-4939-81aa-a2a5bfdb9d51",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "91cbec4aca2b6f6cb1578d5a95b68e80b0e48c77e69ee7a77c5243f36da0e355"
+  },
+  "id": "TEBjVVlH0oJsi9nO",
+  "tags": [
+    {
+      "updatedAt": "2026-03-07T06:02:57.851Z",
+      "createdAt": "2026-03-07T06:02:57.851Z",
+      "id": "CVESeJ4Cg7HNCkhE",
+      "name": "twitter-ai-agent"
+    }
+  ]
+}
