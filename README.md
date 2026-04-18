@@ -18,8 +18,7 @@ Neural Thread is an automated Twitter/X content pipeline powered by **Gemini AI*
 - [n8n Workflow Setup](#n8n-workflow-setup)
 - [API Reference](#api-reference)
 - [Dashboard Pages](#dashboard-pages)
-- [Bug Fixes Applied](#bug-fixes-applied)
-- [Troubleshooting](#troubleshooting)
+
 
 ---
 
